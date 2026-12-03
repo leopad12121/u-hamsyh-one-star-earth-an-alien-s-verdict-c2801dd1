@@ -31,6 +31,10 @@ def _check_review(text):
         raise ValueError("the review cannot be empty or only spaces")
     if text != text.strip():
         raise ValueError("the review must not start or end with spaces")
+    if all(ch in ".,!?;:'\"-–—()[]{}" for ch in text):
+        # A line of punctuation alone has no verdict in it: the one-star
+        # review only counts if it actually says something.
+        raise ValueError("the review cannot be only punctuation")
     if len(text) > 250:
         raise ValueError(
             "the review is %d characters; the limit is 250" % len(text)
