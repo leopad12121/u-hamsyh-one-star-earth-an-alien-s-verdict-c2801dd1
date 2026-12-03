@@ -1,37 +1,62 @@
-#!/usr/bin/env python3
-"""One-Star Earth: An Alien's Verdict — entry program.
+"""One-star verdict from a visitor who paid for a sunset cruise.
 
-Writes exactly one line, a one-star review of planet Earth filed by a
-disappointed alien tourist, to entry.txt in the output directory.
-
-The output directory comes from MAKEFUN_OUTPUT_DIR (the grading harness
-sets it); it defaults to /output, the path the competition rules name.
-The program is deterministic: same line, same bytes, every run.
+Running this script checks the review line against the competition's
+entry rules, then saves it as entry.txt and echoes it to the terminal.
+The review itself never changes between runs.
 """
 
 import os
 import sys
 
-ENTRY = "I paid 900 credits for a 'sunset dinner cruise' and got a plastic chair, a lukewarm fish, and a sunset the colour of a dashboard warning light. One star; the fish looked as disappointed as I was."
+REVIEW = (
+    "I paid 900 credits for a 'sunset dinner cruise' and got a plastic "
+    "chair, a lukewarm fish, and a sunset the colour of a dashboard "
+    "warning light. One star; the fish looked as disappointed as I was."
+)
+
+OUT_NAME = "entry.txt"
 
 
-def gate_check(text: str) -> None:
-    """The competition gate: UTF-8 text, 1-250 chars, one line, not blank."""
-    assert isinstance(text, str)
-    assert 1 <= len(text) <= 250, f"entry is {len(text)} chars, gate wants 1-250"
-    assert "\n" not in text and "\r" not in text, "entry must be a single line"
-    assert text.strip(), "entry must not be whitespace-only"
-    text.encode("utf-8")
+def _sentence_count(text):
+    total = 0
+    for mark in ".!?":
+        total += text.count(mark)
+    return total
 
 
-def main() -> int:
-    gate_check(ENTRY)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(ENTRY + "\n")
-    sys.stdout.write(ENTRY + "\n")
+def _check_review(text):
+    if not isinstance(text, str):
+        raise ValueError("the review must be text, not another type")
+    if text.strip() == "":
+        raise ValueError("the review cannot be empty or only spaces")
+    if text != text.strip():
+        raise ValueError("the review must not start or end with spaces")
+    if len(text) > 250:
+        raise ValueError(
+            "the review is %d characters; the limit is 250" % len(text)
+        )
+    if len(text) < 1:
+        raise ValueError("the review needs at least one character")
+    if "\n" in text or "\r" in text:
+        raise ValueError("the review must fit on a single line")
+    if _sentence_count(text) > 2:
+        raise ValueError("the review may contain at most two sentences")
+
+
+def _write_review(text, folder):
+    os.makedirs(folder, exist_ok=True)
+    target = os.path.join(folder, OUT_NAME)
+    with open(target, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text + "\n")
+    return target
+
+
+def main():
+    _check_review(REVIEW)
+    folder = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    path = _write_review(REVIEW, folder)
+    print(REVIEW)
+    print("saved to %s" % path, file=sys.stderr)
     return 0
 
 
